@@ -45,7 +45,7 @@ button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#5
   <p>リンクを知る人は結果を閲覧できます。ご自身のメモに保存してください。</p>
 </details></section>
 <section id="result" hidden aria-live="polite"><h2>あなたの回答結果</h2>
-<div id="metrics"></div><p><small>3つの下位尺度は、いずれも右に行くほど負担が大きいことを示します。</small></p>
+<div id="metrics"></div>
 <hr>
 <small>設問は久保真人（2007）『日本労働研究雑誌』558号、表1。</small></section>
 </main><script>
@@ -133,9 +133,9 @@ function setup(location){
 }
 const scales=[
   {name:'総得点',ends:[27,40,68]},
-  {name:'情緒的消耗感',ends:[6,10,20],items:5,note:'仕事を通じて、気力を使い果たしたと感じること'},
-  {name:'脱人格化',ends:[4,9,24],items:6,note:'仕事で接する相手や同僚に、関心や気配りを向けにくくなること'},
-  {name:'個人的達成感の低下',ends:[17,19,24],items:6,note:'仕事に喜びや手応えを感じにくくなること'}
+  {name:'情緒的消耗感',ends:[6,10,20],note:'仕事を通じて、気力を使い果たしたと感じること'},
+  {name:'脱人格化',ends:[4,9,24],note:'仕事で接する相手や同僚に、関心や気配りを向けにくくなること'},
+  {name:'個人的達成感の低下',ends:[17,19,24],note:'仕事に喜びや手応えを感じにくくなること'}
 ];
 const levels=['可能性は低い','軽度','重度'];
 const colors=['low','mild','severe'];
@@ -171,7 +171,7 @@ function scoreScale(scale,value){
   chart.setAttribute('role','img');
   chart.setAttribute('aria-label',scale.name+'、あなたの得点 '+value+'点、'+levels[level]+'。'+ranges.join('、'));
   group.append(heading,chart);
-  if(scale.items)group.append(element('small','',scale.note+'（項目平均 '+(value/scale.items).toFixed(2)+'点）'));
+  if(scale.note)group.append(element('small','',scale.note));
   return group;
 }
 function render(scores){
