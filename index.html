@@ -5,7 +5,23 @@ h1{font-size:clamp(24px,5vw,32px);line-height:1.3;margin:0 0 24px}h2{font-size:2
 a.action,button{display:inline-block;text-decoration:none;font:inherit;font-weight:650;padding:11px 18px;background:#146779;color:white;border:1px solid #146779;border-radius:7px;cursor:pointer}
 button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#516571}hr{border:0;border-top:1px solid #d6e1e5;margin:25px 0}
 .metric{margin:0;padding:18px 0;border-bottom:1px solid #d6e1e5}.metric:last-child{border-bottom:0}
-.name{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.name h3{margin:0;font-size:18px}.name small{white-space:nowrap}
+.name{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.name h4{margin:0;font-size:1.05rem}.name small{white-space:nowrap}
+.overall{padding:clamp(14px,4vw,24px);border:1px solid #a9c9ca;border-top:4px solid #176575;border-radius:8px;background:#f3f8f8}
+.overall h3,.breakdown h3,.responses h3{margin:0;font-size:1.25rem;line-height:1.45}
+.total-reading{display:flex;align-items:baseline;gap:.3em;margin:5px 0 8px;color:#174e58;font-size:1.1rem;font-weight:650}
+.total-reading strong{font-size:clamp(2.6rem,9vw,3.4rem);line-height:1.1;font-variant-numeric:tabular-nums}
+.total-reading small{font-size:1rem;font-weight:400;margin-left:.3em}
+.breakdown,.responses{margin-top:30px}
+.breakdown h3,.responses h3{padding-bottom:8px;border-bottom:2px solid #8bb5b7}
+.responses p{font-size:.94rem}
+.answers{width:100%;border-collapse:collapse;font-size:.94rem}
+.answers th,.answers td{padding:10px 6px;border-bottom:1px solid #d6e1e5;vertical-align:top}
+.answers thead th{color:#334f59;background:#edf3f4;font-weight:650}
+.answers th:first-child{text-align:left}
+.answers th[scope=row]{font-weight:400;overflow-wrap:anywhere}
+.answers td,.answers thead th:not(:first-child){width:3.2em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.question-id,.reverse-tag{display:inline-block;font-size:.8rem;font-weight:650;margin-right:.45em}
+.question-id{color:#4b6069}.reverse-tag{color:#285b65;background:#e8f2f2;border-radius:3px;padding:0 .35em}
 .scale{margin:10px 0 7px;font-variant-numeric:tabular-nums;--low:#92c8c0;--mild:#edc174;--severe:#d38f81}
 .axis{position:relative;padding-top:34px}
 .track{display:flex;height:14px;overflow:hidden;border-radius:7px;box-shadow:inset 0 0 0 1px #0002}
@@ -45,7 +61,23 @@ button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#5
   <p>リンクを知る人は結果を閲覧できます。ご自身のメモに保存してください。</p>
 </details></section>
 <section id="result" hidden aria-live="polite"><h2>あなたの回答結果</h2>
-<div id="metrics"></div>
+<div id="metrics">
+  <section class="overall" aria-labelledby="overall-title"><h3 id="overall-title">総得点</h3>
+    <p class="total-reading"><strong id="total-value"></strong><span>点</span><small id="total-max"></small></p>
+    <div id="total-chart"></div>
+  </section>
+  <section class="breakdown" aria-labelledby="breakdown-title"><h3 id="breakdown-title">得点の内訳</h3>
+    <div id="subscales"></div>
+  </section>
+</div>
+<section class="responses" aria-labelledby="answers-title"><h3 id="answers-title">あなたの回答</h3>
+  <p id="receipt-unavailable" hidden>この回答の控えを取得できませんでした。</p>
+  <div id="receipt" hidden>
+    <p>「回答」はフォームで選んだ値です。0は「まったくない」、4は「いつもある」を表します。</p>
+    <p>「逆転」と記した6問は、仕事の達成感を尋ねる項目です。「個人的達成感の低下」の得点に換算するため、4から回答値を引いて採点します。</p>
+    <table class="answers" aria-labelledby="answers-title"><thead><tr><th scope="col">設問</th><th scope="col">回答</th><th scope="col">採点</th></tr></thead><tbody id="answer-rows"></tbody></table>
+  </div>
+</section>
 <hr>
 <small>設問は久保真人（2007）『日本労働研究雑誌』558号、表1。</small></section>
 </main><script>
@@ -145,11 +177,8 @@ function element(tag,cls,text){
   if(text!==undefined)node.textContent=text;
   return node;
 }
-function scoreScale(scale,value){
+function scoreChart(scale,value,markerLabel){
   const max=scale.ends[2],level=scale.ends.findIndex(end=>value<=end);
-  const group=element('section','metric');
-  const heading=element('div','name');
-  heading.append(element('h3','',scale.name),element('small','',max+'点満点'));
   const chart=element('div','scale'),axis=element('div','axis'),track=element('div','track'),legend=element('div','legend');
   // Each integer occupies one cell. A cutoff falls halfway between adjacent scores.
   const cells=max+1;
@@ -166,37 +195,63 @@ function scoreScale(scale,value){
     entry.append(element('i','swatch '+colors[i]),element('span','',levels[i]),element('span','',range));
     legend.append(entry);
   });
-  const label=element('span','pin-label','あなたの得点 '+value+'点'),pin=element('span','pin');
+  const label=element('span','pin-label',markerLabel),pin=element('span','pin');
   axis.append(track,label,pin);chart.append(axis,legend);
   chart.setAttribute('role','img');
   chart.setAttribute('aria-label',scale.name+'、あなたの得点 '+value+'点、'+levels[level]+'。'+ranges.join('、'));
-  group.append(heading,chart);
-  if(scale.note)group.append(element('small','',scale.note));
+  return chart;
+}
+function subscaleResult(scale,value){
+  const group=element('section','metric');
+  const heading=element('div','name');
+  heading.append(element('h4','',scale.name),element('small','',scale.ends[2]+'点満点'));
+  group.append(heading,scoreChart(scale,value,'あなたの得点 '+value+'点'),element('small','',scale.note));
   return group;
 }
-function render(scores){
+function renderAnswers(answers){
+  const available=Array.isArray(answers) && answers.length===17 && answers.every(a=>
+    a && typeof a.question==='string' && typeof a.reverse==='boolean' && Number.isInteger(a.value) && a.value>=0 && a.value<=4);
+  $('receipt').hidden=!available;
+  $('receipt-unavailable').hidden=available;
+  if(!available)return;
+  const rows=answers.map(({question,value,reverse},i)=>{
+    const row=element('tr'),heading=element('th');
+    heading.scope='row';
+    heading.append(element('span','question-id','Q'+(i+1)));
+    if(reverse)heading.append(element('span','reverse-tag','逆転'));
+    heading.append(document.createTextNode(question));
+    row.append(heading,element('td','',String(value)),element('td','',(reverse?4-value:value)+'点'));
+    return row;
+  });
+  $('answer-rows').replaceChildren(...rows);
+}
+function render({scores,answers}){
   finished=true;
   forgetStart(key);
-  $('metrics').replaceChildren(...scales.map((scale,i)=>scoreScale(scale,scores[i])));
+  $('total-value').textContent=scores[0];
+  $('total-max').textContent='／ '+scales[0].ends[2]+'点満点';
+  $('total-chart').replaceChildren(scoreChart(scales[0],scores[0],'あなたの得点'));
+  $('subscales').replaceChildren(...scales.slice(1).map((scale,i)=>subscaleResult(scale,scores[i+1])));
+  renderAnswers(answers);
   $('permalink').href=webAppUrl+'?result=1#'+key;
   $('metrics').before($('save'));
   $('save').open=true;
   $('intro').hidden=true;$('check').hidden=true;message('');$('result').hidden=false;
 }
 async function lookupScore(code){
-  if(!onSite)return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getPersonalScore(code));
-  const reply=await fetch(googleEndpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',body:new URLSearchParams({operation:'score',code})});
+  if(!onSite)return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(scores=>resolve({scores})).withFailureHandler(reject).getPersonalScore(code));
+  const reply=await fetch(googleEndpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',body:new URLSearchParams({operation:'score',code,includeAnswers:'1'})});
   if(!reply.ok)throw new Error('照会に失敗しました');
-  const {scores}=await reply.json();
+  const result=await reply.json(),scores=result.scores;
   if(scores!==null && !(Array.isArray(scores)&&scores.length===4&&scores.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=scales[i].ends[2])))throw new Error('得点の形式を確認できません');
-  return scores;
+  return result;
 }
 function check(retry){
   if(!key||busy||finished)return;
   busy=true;$('show').disabled=true;message('照会しています…');
-  lookupScore(key).then(scores=>{
+  lookupScore(key).then(result=>{
     busy=false;$('show').disabled=false;
-    if(Array.isArray(scores)){render(scores);return;}
+    if(Array.isArray(result.scores)){render(result);return;}
     message('まだ得点が届いていません。フォームを送信した方は、少し待ってからもう一度お試しください。');
     if(retry && attempts<3){attempts++;setTimeout(()=>{if(!document.hidden)check(true);},4000);}
   }).catch(()=>{busy=false;$('show').disabled=false;message('通信できませんでした。少し待って「自分の結果を見る」を押してください。');});
