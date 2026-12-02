@@ -1,0 +1,197 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>燃え尽き度チェック｜個人結果</title><base target="_top"><style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f5;color:#233d48;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+main{max-width:640px;margin:28px auto;padding:clamp(18px,5vw,38px);background:#fff;border-top:5px solid #176575;border-radius:8px}
+h1{font-size:clamp(24px,5vw,32px);line-height:1.3;margin:0 0 24px}h2{font-size:22px;margin:20px 0 8px}p{margin:10px 0}
+a.action,button{display:inline-block;text-decoration:none;font:inherit;font-weight:650;padding:11px 18px;background:#146779;color:white;border:1px solid #146779;border-radius:7px;cursor:pointer}
+button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#516571}hr{border:0;border-top:1px solid #d6e1e5;margin:25px 0}
+.metric{margin:0;padding:18px 0;border-bottom:1px solid #d6e1e5}.metric:last-child{border-bottom:0}
+.name{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.name h3{margin:0;font-size:18px}.name small{white-space:nowrap}
+.scale{margin:10px 0 7px;font-variant-numeric:tabular-nums;--low:#92c8c0;--mild:#edc174;--severe:#d38f81}
+.axis{position:relative;padding-top:34px}
+.track{display:flex;height:14px;overflow:hidden;border-radius:7px;box-shadow:inset 0 0 0 1px #0002}
+.band{min-width:0;box-shadow:inset 0 0 0 .5px #0002}.band+.band{border-left:1px solid white}
+.low{background:var(--low)}.mild{background:var(--mild)}.severe{background:var(--severe)}
+.pin-label,.pin{position:absolute;left:var(--position);color:#173945}
+.pin-label{top:0;line-height:22px;white-space:nowrap;font-size:14px;font-weight:bold;transform:translateX(calc(0% - var(--position)))}
+.pin{top:23px;width:0;height:0;border:6px solid transparent;border-top:10px solid currentColor;border-bottom:0;transform:translateX(-50%)}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0 0;font-size:13px;line-height:1.45}
+.legend-item{color:#4b6069}.legend-item.current{color:#173945;font-weight:bold}.swatch{display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #0002;border-radius:2px}
+.legend-item span:last-child{display:block;margin-left:13px;white-space:nowrap}
+@media print{.scale{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+[hidden]{display:none!important}#status{min-height:1.6em}details{margin-top:18px}details a{overflow-wrap:anywhere}
+</style></head><body><main>
+<h1>燃え尽き度チェック</h1>
+<section id="intro"><p>Googleフォームで17項目に回答します。氏名・メールアドレスの記入はありません。</p>
+<p><a class="action" id="start" target="_top" hidden>Googleフォームで回答する</a></p>
+<p>送信後、完了画面のリンクから得点を確認できます。</p>
+<p id="storage-note" hidden>このブラウザでは照会コードを保存できません。結果を開けるよう、フォームの先頭に表示される照会コードをコピーしてから送信してください。</p></section>
+<section id="check"><h2>個人結果</h2><p><button type="button" id="show" disabled>自分の結果を見る</button></p><p id="status" role="status"></p>
+<form id="lookup" hidden><label for="lookup-key">フォームの先頭に表示された照会コード</label>
+<input id="lookup-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33" style="display:block;width:100%;font:inherit;margin:6px 0 12px" required>
+<button type="submit">この回答の結果を見る</button><p><a id="old-result" hidden>以前の参加用ページから回答した方はこちら</a></p></form>
+<details id="save" hidden><summary>この画面をあとで開く</summary><p>次のリンクを自分用に保存してください。リンクを知る人は今回の結果を閲覧できます。</p><a id="permalink">今回の個人結果</a></details></section>
+<section id="result" hidden aria-live="polite"><h2>あなたの回答結果</h2>
+<div id="metrics"></div><p><small>3つの下位尺度は、いずれも右に行くほど負担が大きいことを示します。個人的達成感は逆転採点しています。</small></p>
+<hr>
+<small>設問は久保真人（2007）『日本労働研究雑誌』558号、表1。採点は講習会配布資料の0〜4点方式で、各得点の下に同資料の区分の目安を示しています。</small></section>
+</main><script>
+const formTemplate = "https://docs.google.com/forms/d/e/1FAIpQLSdspvvFhuh0FDKrO6WXcXBXwzgxJqNg9XJ4y4pInQnLs5Y_rQ/viewform?usp=pp_url&entry.1944087886=B00000000000000000000000000000000";
+const webAppUrl = "https://shoshoshosho-git.github.io/burnout-check/";
+const siteUrl='https://shoshoshosho-git.github.io/burnout-check/';
+const googleEndpoint='https://script.google.com/macros/s/AKfycbzoRpnBHOojLnlQFndwXYDFOWT6JEOlPe71Z3CPuyrUnYtXdN48HTK15LazYvlLJJzWww/exec';
+const onSite=webAppUrl===siteUrl;
+const sample = 'B00000000000000000000000000000000';
+const $ = id => document.getElementById(id);
+let key, busy = false, opened = false, finished = false, attempts = 0;
+function message(text){$('status').textContent=text;}
+function keyOK(s){return typeof s==='string' && /^B[0-9a-f]{32}$/.test(s) && s!==sample;}
+// Only a short-lived lookup code is kept on the respondent's device.
+const storagePrefix='burnout:'+webAppUrl+':pending:';
+const tabSlot=storagePrefix+'tab';
+const maxAge=2*60*60*1000;
+function recent(timestamp){const age=Date.now()-Number(timestamp);return age>=0 && age<maxAge;}
+function rememberStart(code){
+  try{localStorage.setItem(storagePrefix+code,String(Date.now()));}catch(e){}
+  try{sessionStorage.setItem(tabSlot,JSON.stringify([code,Date.now()]));}catch(e){}
+}
+function pendingKey(){
+  let own=null;const candidates=[];
+  try{
+    const entry=JSON.parse(sessionStorage.getItem(tabSlot));
+    if(entry && keyOK(entry[0]) && recent(entry[1]))own=entry[0];
+  }catch(e){}
+  try{
+    for(const slot of Object.keys(localStorage)){
+      if(!slot.startsWith(storagePrefix))continue;
+      const code=slot.slice(storagePrefix.length);
+      if(!keyOK(code))continue;
+      if(recent(localStorage.getItem(slot)))candidates.push(code);
+      else localStorage.removeItem(slot);
+    }
+  }catch(e){}
+  return own || (candidates.length===1?candidates[0]:null);
+}
+function forgetStart(code){
+  try{localStorage.removeItem(storagePrefix+code);}catch(e){}
+  try{
+    const entry=JSON.parse(sessionStorage.getItem(tabSlot));
+    if(entry && entry[0]===code)sessionStorage.removeItem(tabSlot);
+  }catch(e){}
+}
+function showSavedLink(){
+  if(webAppUrl){$('permalink').href=webAppUrl+'#'+key;$('save').hidden=false;}
+}
+function rememberLocation(result){
+  if(onSite)history.replaceState(null,'',(result?'?result=1':'./')+'#'+key);
+  else google.script.history.replace({},result?{result:'1'}:{},key);
+}
+function openResult(code){
+  key=code;opened=true;$('intro').hidden=true;$('lookup').hidden=true;$('check').hidden=false;
+  $('show').hidden=false;$('show').disabled=false;
+  rememberLocation(true);
+  showSavedLink();check(true);
+}
+function setup(location){
+  const proposed=(location.hash||'').replace(/^#/,'');
+  if(onSite && location.parameter.start==='1' && keyOK(proposed)){
+    rememberStart(proposed);
+    window.location.replace(formTemplate.replace(sample,proposed));return;
+  }
+  if(location.parameter && location.parameter.result==='1'){
+    const code=keyOK(proposed)?proposed:pendingKey();
+    if(code){openResult(code);return;}
+    $('intro').hidden=true;$('show').hidden=true;$('lookup').hidden=false;
+    if(onSite){$('old-result').href=googleEndpoint+'?result=1';$('old-result').hidden=false;}
+    message('回答を特定するため、照会コードを入力してください。');return;
+  }
+  if (keyOK(proposed)) {key=proposed; opened=true;}
+  else {
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    key='B'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    rememberLocation(false);
+  }
+  $('start').href=onSite?formTemplate.replace(sample,key):siteUrl+'?start=1#'+key; $('start').hidden=false; $('show').disabled=false;
+  try{
+    const probe=storagePrefix+'probe';localStorage.setItem(probe,'1');localStorage.removeItem(probe);
+  }catch(e){$('storage-note').hidden=false;}
+  showSavedLink();
+  if(opened) check(false);
+}
+const scales=[
+  {name:'総得点（参考値）',ends:[27,40,68]},
+  {name:'情緒的消耗感',ends:[6,10,20],items:5,note:'仕事を通じて、気力を使い果たしたと感じること'},
+  {name:'脱人格化',ends:[4,9,24],items:6,note:'仕事で接する相手や同僚に、関心や気配りを向けにくくなること'},
+  {name:'個人的達成感の低下',ends:[17,19,24],items:6,note:'仕事に喜びや手応えを感じにくくなること'}
+];
+const levels=['可能性は低い','軽度','重度'];
+const colors=['low','mild','severe'];
+function element(tag,cls,text){
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  if(text!==undefined)node.textContent=text;
+  return node;
+}
+function scoreScale(scale,value){
+  const max=scale.ends[2],level=scale.ends.findIndex(end=>value<=end);
+  const group=element('section','metric');
+  const heading=element('div','name');
+  heading.append(element('h3','',scale.name),element('small','',max+'点満点'));
+  const chart=element('div','scale'),axis=element('div','axis'),track=element('div','track'),legend=element('div','legend');
+  // Each integer occupies one cell. A cutoff falls halfway between adjacent scores.
+  const cells=max+1;
+  chart.style.setProperty('--position',((value+0.5)/cells*100)+'%');
+  const ranges=[];
+  scale.ends.forEach((end,i)=>{
+    const start=i===0?0:scale.ends[i-1]+1;
+    const band=element('span','band '+colors[i]);
+    band.style.width=((end-start+1)/cells*100)+'%';
+    track.append(band);
+    const range=start+'〜'+end+'点';
+    ranges.push(levels[i]+' '+range);
+    const entry=element('div','legend-item'+(i===level?' current':''));
+    entry.append(element('i','swatch '+colors[i]),element('span','',levels[i]),element('span','',range));
+    legend.append(entry);
+  });
+  const label=element('span','pin-label','あなたの得点 '+value+'点'),pin=element('span','pin');
+  axis.append(track,label,pin);chart.append(axis,legend);
+  chart.setAttribute('role','img');
+  chart.setAttribute('aria-label',scale.name+'、あなたの得点 '+value+'点、'+levels[level]+'。'+ranges.join('、'));
+  group.append(heading,chart);
+  if(scale.items)group.append(element('small','',scale.note+'（項目平均 '+(value/scale.items).toFixed(2)+'点）'));
+  return group;
+}
+function render(scores){
+  finished=true;
+  forgetStart(key);
+  $('metrics').replaceChildren(...scales.map((scale,i)=>scoreScale(scale,scores[i])));
+  $('intro').hidden=true;$('show').hidden=true;$('check').querySelector('h2').hidden=true;message('');$('result').hidden=false;
+}
+async function lookupScore(code){
+  if(!onSite)return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getPersonalScore(code));
+  const reply=await fetch(googleEndpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',body:new URLSearchParams({operation:'score',code})});
+  if(!reply.ok)throw new Error('照会に失敗しました');
+  const {scores}=await reply.json();
+  if(scores!==null && !(Array.isArray(scores)&&scores.length===4&&scores.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=scales[i].ends[2])))throw new Error('得点の形式を確認できません');
+  return scores;
+}
+function check(retry){
+  if(!key||busy||finished)return;
+  busy=true;$('show').disabled=true;message('照会しています…');
+  lookupScore(key).then(scores=>{
+    busy=false;$('show').disabled=false;
+    if(Array.isArray(scores)){render(scores);return;}
+    message('まだ得点が届いていません。フォームを送信した方は、少し待ってからもう一度お試しください。');
+    if(retry && attempts<3){attempts++;setTimeout(()=>{if(!document.hidden)check(true);},4000);}
+  }).catch(()=>{busy=false;$('show').disabled=false;message('通信できませんでした。少し待って「自分の結果を見る」を押してください。');});
+}
+$('start').addEventListener('click',()=>{opened=true;rememberStart(key);});
+$('lookup').addEventListener('submit',event=>{
+  event.preventDefault();const code=$('lookup-key').value.trim();
+  if(!keyOK(code)){message('Bで始まる33文字の照会コードを入力してください。');return;}
+  openResult(code);
+});
+$('show').addEventListener('click',()=>{attempts=0;check(true);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&opened){attempts=0;check(true);}});
+if(onSite)setup({hash:window.location.hash,parameter:Object.fromEntries(new URLSearchParams(window.location.search))});
+else google.script.url.getLocation(setup);
+</script></body></html>
