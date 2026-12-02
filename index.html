@@ -6,6 +6,7 @@ a.action,button{display:inline-block;text-decoration:none;font:inherit;font-weig
 button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#516571}hr{border:0;border-top:1px solid #d6e1e5;margin:25px 0}
 .metric{margin:0;padding:18px 0;border-bottom:1px solid #d6e1e5}.metric:last-child{border-bottom:0}
 .name{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.name h4{margin:0;font-size:1.05rem}.name small{white-space:nowrap}
+.metric-note{margin:3px 0 14px;color:#475e66;font-size:.94rem;line-height:1.6}
 .overall{padding:clamp(14px,4vw,24px);border:1px solid #a9c9ca;border-top:4px solid #176575;border-radius:8px;background:#f3f8f8}
 .overall h3,.breakdown h3,.responses h3{margin:0;font-size:1.25rem;line-height:1.45}
 .total-reading{display:flex;align-items:baseline;gap:.3em;margin:5px 0 8px;color:#174e58;font-size:1.1rem;font-weight:650}
@@ -14,32 +15,41 @@ button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#5
 .breakdown,.responses{margin-top:30px}
 .breakdown h3,.responses h3{padding-bottom:8px;border-bottom:2px solid #8bb5b7}
 .responses p{font-size:.94rem}
-.answers{width:100%;border-collapse:collapse;font-size:.94rem}
+.answers{width:100%;border-collapse:separate;border-spacing:0;font-size:.94rem}
 .answers th,.answers td{padding:10px 6px;border-bottom:1px solid #d6e1e5;vertical-align:top}
-.answers thead th{color:#334f59;background:#edf3f4;font-weight:650}
+.answers thead th{position:sticky;top:0;z-index:1;color:#334f59;background:#edf3f4;font-weight:650}
 .answers th:first-child{text-align:left}
 .answers th[scope=row]{font-weight:400;overflow-wrap:anywhere}
 .answers td,.answers thead th:not(:first-child){width:3.2em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .question-id,.reverse-tag{display:inline-block;font-size:.8rem;font-weight:650;margin-right:.45em}
 .question-id{color:#4b6069}.reverse-tag{color:#285b65;background:#e8f2f2;border-radius:3px;padding:0 .35em}
 .scale{margin:10px 0 7px;font-variant-numeric:tabular-nums;--low:#92c8c0;--mild:#edc174;--severe:#d38f81}
-.axis{position:relative;padding-top:34px}
+.axis{position:relative;padding-top:2.15rem}
 .track{display:flex;height:14px;overflow:hidden;border-radius:7px;box-shadow:inset 0 0 0 1px #0002}
 .band{min-width:0;box-shadow:inset 0 0 0 .5px #0002}.band+.band{border-left:1px solid white}
 .low{background:var(--low)}.mild{background:var(--mild)}.severe{background:var(--severe)}
 .pin-label,.pin{position:absolute;left:var(--position);color:#173945}
-.pin-label{top:0;line-height:22px;white-space:nowrap;font-size:14px;font-weight:bold;transform:translateX(calc(0% - var(--position)))}
-.pin{top:23px;width:0;height:0;border:6px solid transparent;border-top:10px solid currentColor;border-bottom:0;transform:translateX(-50%)}
-.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0 0;font-size:13px;line-height:1.45}
-.legend-item{color:#4b6069}.legend-item.current{color:#173945;font-weight:bold}.swatch{display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #0002;border-radius:2px}
-.legend-item span:last-child{display:block;margin-left:13px;white-space:nowrap}
+.pin-label{top:0;line-height:1.45;white-space:nowrap;font-size:.94rem;font-weight:700;transform:translateX(calc(0% - var(--position)))}
+.pin{bottom:14px;width:0;height:0;border:6px solid transparent;border-top:9px solid currentColor;border-bottom:0;transform:translateX(-50%)}
+.legend{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.5rem clamp(.65rem,3vw,1.5rem);margin:14px 0 0;font-size:.875rem;line-height:1.45}
+.legend-item{display:grid;grid-template-columns:.55rem auto;column-gap:.32rem;color:#475e66}
+.legend-item.current{color:#173945;font-weight:700}
+.swatch{width:.55rem;height:.55rem;margin-top:.36em;border:1px solid #0003;border-radius:2px}
+.legend-range{grid-column:2;white-space:nowrap}
 .save-panel{margin:12px 0 18px}
-.save-panel button{min-height:46px;background:#146779;color:#fff}
+.save-panel button{min-height:46px;background:white;color:#145b67;border-color:#477e85}
+@media(hover:hover){.save-panel button:hover{background:#edf6f5}}
 .save-panel :focus-visible{outline:3px solid #173945;outline-offset:3px}
 .save-panel p{margin:8px 0 0;font-size:.9rem;line-height:1.5}
 .save-panel a{color:#145b67;text-underline-offset:.15em}
 @media(max-width:480px){.save-panel button{width:100%}}
-@media print{.scale{print-color-adjust:exact;-webkit-print-color-adjust:exact}.save-panel{display:none}}
+@media print{
+  .scale{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .save-panel{display:none}
+  .answers thead{display:table-header-group}
+  .answers thead th{position:static}
+  .overall,.metric,.answers tr{break-inside:avoid}
+}
 [hidden]{display:none!important}#status{min-height:1.6em}
 </style></head><body><main>
 <h1>燃え尽き度チェック</h1>
@@ -174,7 +184,7 @@ function element(tag,cls,text){
   if(text!==undefined)node.textContent=text;
   return node;
 }
-function scoreChart(scale,value,markerLabel){
+function scoreChart(scale,value){
   const max=scale.ends[2],level=scale.ends.findIndex(end=>value<=end);
   const chart=element('div','scale'),axis=element('div','axis'),track=element('div','track'),legend=element('div','legend');
   // Each integer occupies one cell. A cutoff falls halfway between adjacent scores.
@@ -189,10 +199,10 @@ function scoreChart(scale,value,markerLabel){
     const range=start+'〜'+end+'点';
     ranges.push(levels[i]+' '+range);
     const entry=element('div','legend-item'+(i===level?' current':''));
-    entry.append(element('i','swatch '+colors[i]),element('span','',levels[i]),element('span','',range));
+    entry.append(element('i','swatch '+colors[i]),element('span','',levels[i]),element('span','legend-range',range));
     legend.append(entry);
   });
-  const label=element('span','pin-label',markerLabel),pin=element('span','pin');
+  const label=element('span','pin-label',value+'点（'+levels[level]+'）'),pin=element('span','pin');
   axis.append(track,label,pin);chart.append(axis,legend);
   chart.setAttribute('role','img');
   chart.setAttribute('aria-label',scale.name+'、あなたの得点 '+value+'点、'+levels[level]+'。'+ranges.join('、'));
@@ -202,7 +212,7 @@ function subscaleResult(scale,value){
   const group=element('section','metric');
   const heading=element('div','name');
   heading.append(element('h4','',scale.name),element('small','',scale.ends[2]+'点満点'));
-  group.append(heading,scoreChart(scale,value,'あなたの得点 '+value+'点'),element('small','',scale.note));
+  group.append(heading,element('p','metric-note',scale.note),scoreChart(scale,value));
   return group;
 }
 function renderAnswers(answers){
@@ -227,7 +237,7 @@ function render({scores,answers}){
   forgetStart(key);
   $('total-value').textContent=scores[0];
   $('total-max').textContent='／ '+scales[0].ends[2]+'点満点';
-  $('total-chart').replaceChildren(scoreChart(scales[0],scores[0],'あなたの得点'));
+  $('total-chart').replaceChildren(scoreChart(scales[0],scores[0]));
   $('subscales').replaceChildren(...scales.slice(1).map((scale,i)=>subscaleResult(scale,scores[i+1])));
   renderAnswers(answers);
   $('permalink').href=webAppUrl+'?result=1#'+key;
