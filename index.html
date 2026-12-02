@@ -17,8 +17,16 @@ button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#5
 .legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0 0;font-size:13px;line-height:1.45}
 .legend-item{color:#4b6069}.legend-item.current{color:#173945;font-weight:bold}.swatch{display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #0002;border-radius:2px}
 .legend-item span:last-child{display:block;margin-left:13px;white-space:nowrap}
-@media print{.scale{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-[hidden]{display:none!important}#status{min-height:1.6em}details{margin-top:18px}details a{overflow-wrap:anywhere}
+.save-panel{margin:12px 0 18px;padding:0 16px;background:#eef7f7;border:1px solid #a7cacc;border-radius:8px}
+.save-panel summary{padding:12px 0;color:#174e58;font-weight:700;cursor:pointer}
+.save-panel[open]{padding-bottom:14px}
+.save-panel button{min-height:46px;background:#146779;color:#fff}
+.save-panel :focus-visible{outline:3px solid #173945;outline-offset:3px}
+.save-panel p{margin:8px 0 0;font-size:.9rem;line-height:1.5}
+.save-panel a{color:#145b67;text-underline-offset:.15em}
+@media(max-width:480px){.save-panel button{width:100%}}
+@media print{.scale{print-color-adjust:exact;-webkit-print-color-adjust:exact}.save-panel{display:none}}
+[hidden]{display:none!important}#status{min-height:1.6em}
 </style></head><body><main>
 <h1>燃え尽き度チェック</h1>
 <section id="intro"><p>Googleフォームで17項目に回答します。氏名・メールアドレスの記入はありません。</p>
@@ -29,11 +37,17 @@ button{background:white;color:#145b67}button:disabled{opacity:.55}small{color:#5
 <form id="lookup" hidden><label for="lookup-key">フォームの先頭に表示された照会コード</label>
 <input id="lookup-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33" style="display:block;width:100%;font:inherit;margin:6px 0 12px" required>
 <button type="submit">この回答の結果を見る</button><p><a id="old-result" hidden>以前の参加用ページから回答した方はこちら</a></p></form>
-<details id="save" hidden><summary>この画面をあとで開く</summary><p>次のリンクを自分用に保存してください。リンクを知る人は今回の結果を閲覧できます。</p><a id="permalink">今回の個人結果</a></details></section>
+<details id="save" class="save-panel" hidden>
+  <summary>この画面をあとで開く</summary>
+  <button id="copy-link" type="button">個人結果のリンクをコピー</button>
+  <p id="copy-status" role="status"></p>
+  <p id="manual-copy" hidden><a id="permalink">今回の個人結果</a></p>
+  <p>リンクを知る人は結果を閲覧できます。ご自身のメモに保存してください。</p>
+</details></section>
 <section id="result" hidden aria-live="polite"><h2>あなたの回答結果</h2>
-<div id="metrics"></div><p><small>3つの下位尺度は、いずれも右に行くほど負担が大きいことを示します。個人的達成感は逆転採点しています。</small></p>
+<div id="metrics"></div><p><small>3つの下位尺度は、いずれも右に行くほど負担が大きいことを示します。</small></p>
 <hr>
-<small>設問は久保真人（2007）『日本労働研究雑誌』558号、表1。採点は講習会配布資料の0〜4点方式で、各得点の下に同資料の区分の目安を示しています。</small></section>
+<small>設問は久保真人（2007）『日本労働研究雑誌』558号、表1。</small></section>
 </main><script>
 const formTemplate = "https://docs.google.com/forms/d/e/1FAIpQLSdspvvFhuh0FDKrO6WXcXBXwzgxJqNg9XJ4y4pInQnLs5Y_rQ/viewform?usp=pp_url&entry.1944087886=B00000000000000000000000000000000";
 const webAppUrl = "https://shoshoshosho-git.github.io/burnout-check/";
@@ -118,7 +132,7 @@ function setup(location){
   if(opened) check(false);
 }
 const scales=[
-  {name:'総得点（参考値）',ends:[27,40,68]},
+  {name:'総得点',ends:[27,40,68]},
   {name:'情緒的消耗感',ends:[6,10,20],items:5,note:'仕事を通じて、気力を使い果たしたと感じること'},
   {name:'脱人格化',ends:[4,9,24],items:6,note:'仕事で接する相手や同僚に、関心や気配りを向けにくくなること'},
   {name:'個人的達成感の低下',ends:[17,19,24],items:6,note:'仕事に喜びや手応えを感じにくくなること'}
@@ -164,7 +178,10 @@ function render(scores){
   finished=true;
   forgetStart(key);
   $('metrics').replaceChildren(...scales.map((scale,i)=>scoreScale(scale,scores[i])));
-  $('intro').hidden=true;$('show').hidden=true;$('check').querySelector('h2').hidden=true;message('');$('result').hidden=false;
+  $('permalink').href=webAppUrl+'?result=1#'+key;
+  $('metrics').before($('save'));
+  $('save').open=true;
+  $('intro').hidden=true;$('check').hidden=true;message('');$('result').hidden=false;
 }
 async function lookupScore(code){
   if(!onSite)return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getPersonalScore(code));
@@ -184,6 +201,16 @@ function check(retry){
     if(retry && attempts<3){attempts++;setTimeout(()=>{if(!document.hidden)check(true);},4000);}
   }).catch(()=>{busy=false;$('show').disabled=false;message('通信できませんでした。少し待って「自分の結果を見る」を押してください。');});
 }
+$('copy-link').addEventListener('click',async()=>{
+  try {
+    await navigator.clipboard.writeText($('permalink').href);
+    $('manual-copy').hidden=true;
+    $('copy-status').textContent='コピーしました。ご自身のメモに貼り付けてください。';
+  } catch {
+    $('copy-status').textContent='下のリンクを長押しするか、右クリックしてコピーしてください。';
+    $('manual-copy').hidden=false;
+  }
+});
 $('start').addEventListener('click',()=>{opened=true;rememberStart(key);});
 $('lookup').addEventListener('submit',event=>{
   event.preventDefault();const code=$('lookup-key').value.trim();
